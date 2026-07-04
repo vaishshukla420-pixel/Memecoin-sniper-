@@ -140,6 +140,9 @@ export class MarketTracker {
     s.migrated = true;
     s.pool = e.pool;
     s.bondingCurveProgress = 1;
+    // Migration is a liquidity event; treat it as activity so freshness gates
+    // work even when the per-token trade stream is unavailable (free tier).
+    s.lastTradeAt = e.timestamp || Date.now();
     log.info(`token ${e.mint} migrated to ${e.pool}`);
   }
 

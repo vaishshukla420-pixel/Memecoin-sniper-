@@ -63,6 +63,8 @@ const STALE_TIMEOUT_MS = 60_000;
 export class PumpPortalClient extends EventEmitter {
   private ws: WebSocket | null = null;
   private closed = false;
+  /** Set when the server rejects trade-stream subscriptions (free tier). */
+  private tradeStreamDenied = false;
   private backoffMs = INITIAL_BACKOFF_MS;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private pingTimer: NodeJS.Timeout | null = null;
@@ -99,6 +101,7 @@ export class PumpPortalClient extends EventEmitter {
 
   /** Subscribe to trade events for the given mints. Queued if the socket is down. */
   subscribeTokenTrades(mints: string[]): void {
+    if (this.tradeStreamDenied) return; // free tier — server rejects these
     const fresh = mints.filter((m) => !this.tradeSubscriptions.has(m));
     for (const m of fresh) this.tradeSubscriptions.add(m);
     if (fresh.length > 0) {
@@ -108,6 +111,7 @@ export class PumpPortalClient extends EventEmitter {
 
   /** Unsubscribe from trade events for the given mints. */
   unsubscribeTokenTrades(mints: string[]): void {
+    if (this.tradeStreamDenied) return;
     const active = mints.filter((m) => this.tradeSubscriptions.has(m));
     for (const m of active) this.tradeSubscriptions.delete(m);
     if (active.length > 0) {
@@ -275,6 +279,15 @@ export class PumpPortalClient extends EventEmitter {
 
     // Subscription acks / server errors look like { message: '...' }.
     if (raw.message !== undefined && raw.mint === undefined) {
+      // Free-tier connections cannot subscribe to per-token trade streams.
+      // Surface this once so the bot can degrade gracefully.
+      if (String(raw.message).includes('only available when connecting with an API key')) {
+        if (!this.tradeStreamDenied) {
+          this.tradeStreamDenied = true;
+          this.emit('tradeStreamDenied');
+        }
+        return;
+      }
       log.debug(`server message: ${raw.message}`);
       return;
     }

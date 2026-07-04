@@ -44,6 +44,8 @@ export class SniperBot {
   private statusTimer: NodeJS.Timeout | null = null;
   private shuttingDown = false;
   private startBalanceSol = 0;
+  /** False once PumpPortal rejects trade-stream subscriptions (free tier). */
+  private tradeDataAvailable = true;
   /** Minimum ms between full strategy evaluations of the same mint. */
   private static readonly EVAL_INTERVAL_MS = 5_000;
 
@@ -108,6 +110,15 @@ export class SniperBot {
       }
     });
     this.portal.on('disconnected', () => log.warn('PumpPortal disconnected — reconnecting'));
+    this.portal.on('tradeStreamDenied', () => {
+      if (!this.tradeDataAvailable) return;
+      this.tradeDataAvailable = false;
+      log.warn(
+        'PumpPortal rejected per-token trade streams (requires an API key funded with ≥0.02 SOL). ' +
+          'Degrading gracefully: MOMENTUM entries disabled; MIGRATION entries use recency-only gating; ' +
+          'LAUNCH_SNIPE unaffected. Set PUMPPORTAL_API_KEY in .env for full momentum data.',
+      );
+    });
 
     this.positions.on('opened', (p) => {
       this.market.protect(p.mint);
@@ -172,6 +183,7 @@ export class SniperBot {
         openPositions: this.positions.count,
         hasPosition: !!this.positions.get(mint),
         halted,
+        tradeDataAvailable: this.tradeDataAvailable,
       });
       if (!pre) return; // no mode wants this token right now
 
@@ -195,6 +207,7 @@ export class SniperBot {
         openPositions: this.positions.count,
         hasPosition: !!this.positions.get(mint),
         halted,
+        tradeDataAvailable: this.tradeDataAvailable,
       });
       if (!decision || !decision.enter) return;
 

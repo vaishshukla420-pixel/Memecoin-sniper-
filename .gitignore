@@ -6,3 +6,4 @@ data/
 wallet.json
 *.keypair.json
 .DS_Store
+test-data/

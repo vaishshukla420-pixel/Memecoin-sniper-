@@ -38,6 +38,12 @@ npm start
 You'll see live launches stream in, filters firing, and simulated positions
 opening/closing against real market prices. Let it run, then:
 
+> **Note:** PumpPortal's free tier covers the launch + migration streams. The
+> per-token *trade* stream that powers MOMENTUM mode needs a free API key from
+> [pumpportal.fun](https://pumpportal.fun) linked to a wallet holding ≥0.02 SOL
+> (`PUMPPORTAL_API_KEY` in `.env`). Without one the bot still runs — momentum
+> entries switch off and migration entries use recency-only gating.
+
 ```bash
 npm run report
 ```
