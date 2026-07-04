@@ -1,0 +1,33 @@
+{
+  "name": "memecoin-sniper",
+  "version": "1.0.0",
+  "description": "Solana memecoin sniper bot — pump.fun launch/momentum/migration sniping with hard safety gates, tiered exits, and paper-trading mode",
+  "main": "dist/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc",
+    "start": "ts-node src/index.ts start",
+    "start:paper": "cross-env PAPER=true ts-node src/index.ts start",
+    "report": "ts-node src/index.ts report",
+    "wallet": "ts-node src/index.ts wallet",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --require ts-node/register test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.95.0",
+    "bs58": "^5.0.0",
+    "dotenv": "^16.4.5",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/ws": "^8.5.10",
+    "cross-env": "^7.0.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.0"
+  },
+  "license": "MIT"
+}
